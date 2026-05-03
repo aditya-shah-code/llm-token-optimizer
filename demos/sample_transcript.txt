@@ -1,0 +1,37 @@
+Meeting: Q2 Product Roadmap Sync
+Date: May 1, 2026
+Attendees: Sarah (PM), James (Engineering Lead), Priya (Design), Tom (Sales), Anika (Data)
+
+---
+
+Sarah: Okay everyone, let's get started. Thanks for joining. So the main reason I called this meeting today is because we need to align on the Q2 roadmap, specifically around the new meeting summarization feature. James, do you want to kick us off with where engineering is at?
+
+James: Sure, yeah. So we've been working on the summarization pipeline for about three weeks now. The core model is working — we're using GPT-4o currently. The main issue we're running into is latency. Right now it takes about 12 seconds to summarize a 45-minute meeting transcript, which is too slow. Users expect it in under 5 seconds.
+
+Sarah: Right, and that's been a consistent piece of feedback from the pilot users too.
+
+Tom: Yeah, I've had three enterprise prospects mention it specifically. One of them — I won't name names — said they trialed a competitor who does it in 3 seconds and it felt "instant." That's the bar they're comparing us to.
+
+James: Understood. So one of the things we're exploring is using a smaller model for the first pass — like GPT-4o-mini — and only escalating to GPT-4o if the summary quality score is below a threshold. That could cut our API costs by like 70% too.
+
+Anika: I can actually pull the data on that. I've been looking at our Langfuse traces and the average transcript is about 3,200 tokens. If we routed even 60% of those to mini, we'd save roughly $400 a month at current volume.
+
+Sarah: That's significant. Priya, from a design standpoint, do we need to change anything if we add that quality-check layer?
+
+Priya: Not really on the UI side. The user doesn't need to know which model was used. The only thing I'd flag is we need a loading state that's more informative — right now it just says "Generating summary..." which people find anxious. I mocked up something that shows a progress bar with steps like "Reading transcript → Identifying key moments → Writing summary."
+
+Sarah: I love that. Can we get that into the sprint?
+
+Priya: Yeah, it's like a day of work.
+
+James: I'll add it to the board. One other thing — we need to decide on caching. About 18% of our requests are near-duplicate summaries — people hitting refresh or re-running on the same transcript. If we cache those, we save 18% of API calls with zero quality impact.
+
+Anika: Confirmed. I flagged those in Langfuse last week. The hash-based dedup would be straightforward.
+
+Tom: From a sales angle, I'd also love a cost-per-meeting metric we can show customers. Something like "You saved $X this month with smart routing." That's a real differentiator.
+
+Sarah: Great idea. Let's make that a Week 2 item. Okay, let me summarize actions before we close. James — model routing spike this week, caching implementation next week. Priya — progress bar UI into current sprint. Anika — pull the full cost analysis and share with the team by Thursday. Tom — keep collecting feedback from prospects on the latency bar. Does that all sound right?
+
+Everyone: Yes / Sounds good / Yep.
+
+Sarah: Perfect. Thanks everyone, talk next week.

@@ -1,0 +1,34 @@
+# Never commit your secret keys!
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Virtual environments
+venv/
+env/
+.venv/
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Output files
+results/*.json
+results/*.txt
+
+# Cache store (contains API responses — no need to commit)
+cache_store.json
