@@ -14,7 +14,7 @@ When companies use LLMs (like GPT-4o) in their products, they pay per token — 
 |---|---|---|
 | **Prompt Compression** | Removes filler phrases from system prompts | 10–30% |
 | **Model Routing** | Routes simple tasks to cheap models, complex tasks to powerful ones | 60–80% |
-| **Caching** (coming soon) | Skips duplicate API calls entirely | Up to 20% |
+| **Caching** | Skips duplicate API calls entirely | Up to 100% |
 
 All API calls are traced with **[Langfuse](https://langfuse.com)** — an open-source LLM observability platform — so you can see token usage, cost, and latency for every call in a live dashboard.
 
@@ -26,9 +26,10 @@ All API calls are traced with **[Langfuse](https://langfuse.com)** — an open-s
 llm-token-optimizer/
 ├── src/
 │   ├── tracer.py       # Langfuse + OpenAI integration
-│   └── optimizer.py    # Prompt compression & model routing
+│   ├── optimizer.py    # Prompt compression & model routing
+│   └── cache.py        # Caching layer — skip duplicate API calls
 ├── demos/
-│   ├── demo.py                 # Main demo: 3 approaches compared
+│   ├── demo.py                 # Main demo: 4 approaches compared
 │   └── sample_transcript.txt   # Realistic meeting transcript for testing
 ├── .env.example        # Template for your API keys
 ├── .gitignore
@@ -69,7 +70,7 @@ Then open `.env` and fill in:
 python demos/demo.py
 ```
 
-You'll see a comparison of 3 approaches printed in your terminal. Then go to your Langfuse dashboard to explore the traces!
+You'll see a comparison of 4 approaches printed in your terminal — including a cached run that costs $0. Then go to your Langfuse dashboard to explore the traces!
 
 ---
 
@@ -79,16 +80,19 @@ Running the meeting summarizer demo on a ~700-word transcript:
 
 ```
 Run 1 — Baseline (verbose prompt + gpt-4o)
-  Total tokens: 1,024   Cost: $0.003200
+  Total tokens: 1,353   Cost: $0.007170
 
 Run 2 — Compressed prompt + gpt-4o
-  Total tokens:   891   Cost: $0.002640   → 13% cheaper
+  Total tokens: 1,318   Cost: $0.007015   →   2% cheaper
 
 Run 3 — Fully Optimized (compressed + gpt-4o-mini)
-  Total tokens:   891   Cost: $0.000180   → 94% cheaper
+  Total tokens: 1,421   Cost: $0.000483   →  93% cheaper
+
+Run 4 — Cached (same as Run 3, served from cache)
+  Total tokens: 1,421   Cost: $0.000000   → 100% cheaper ⚡
 ```
 
-> **Key insight:** Model routing (switching from gpt-4o to gpt-4o-mini for simple summarization tasks) delivers the biggest savings by far.
+> **Key insight:** Model routing (gpt-4o → gpt-4o-mini) delivers ~93% savings. Caching repeat requests makes them completely free.
 
 ---
 
@@ -117,6 +121,25 @@ model, reason = route_model("Give me bullet points from this transcript")
 # → ("gpt-4o-mini", "Simple task detected ('bullet points') → using gpt-4o-mini")
 ```
 
+### Caching (`src/cache.py`)
+
+Saves results to a local cache. Identical requests are served instantly for free — no API call made.
+
+```python
+from src.cache import call_llm_with_cache
+from src.tracer import call_llm
+
+result, cache_hit = call_llm_with_cache(
+    system_prompt="Summarize this meeting.",
+    user_message=transcript,
+    model="gpt-4o-mini",
+    label="meeting-summary",
+    call_llm_fn=call_llm,
+)
+print(cache_hit)           # True = free cache hit, False = API was called
+print(result["cost_usd"])  # $0.0 on a cache hit
+```
+
 ### Langfuse Tracing (`src/tracer.py`)
 
 Every LLM call is automatically logged — just import our wrapper instead of `openai` directly:
@@ -130,17 +153,19 @@ result = call_llm(
     model="gpt-4o-mini",
     label="meeting-summary",
 )
-print(result["cost_usd"])   # e.g. 0.000180
+print(result["cost_usd"])   # e.g. 0.000483
 print(result["content"])    # The summary text
 ```
 
 ---
 
-## 🔮 Roadmap (Week 2)
+## ✅ What Was Built
 
-- [ ] Caching layer — skip duplicate API calls using transcript hashing
-- [ ] Cost savings report generator — compare before/after across many traces
-- [ ] Recommendations writeup for goodmeetings.ai
+- [x] Langfuse tracing on every API call
+- [x] Prompt compression — 21.7% fewer input tokens
+- [x] Model routing — 93% cost reduction
+- [x] Caching layer — 100% free on repeat calls
+- [x] Final recommendations report for goodmeetings.ai
 
 ---
 
